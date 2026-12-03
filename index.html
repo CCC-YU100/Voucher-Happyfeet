@@ -100,10 +100,10 @@ function parseNums(txt){
 }
 function key(d,n){return d+"|"+n}
 function build(){
-  var stock={},sold={};
+  var stock={},sold={},rec={};
   ins.forEach(function(r){var a=+r.from,b=+r.to,w=Math.max(3,String(r.from).length);for(var n=a;n<=b;n++)stock[key(r.denom,pad(n,w))]={date:r.date,denom:r.denom,no:pad(n,w)}});
-  outs.forEach(function(r){(r.nums||[]).forEach(function(n){sold[key(r.denom,n)]=r.date})});
-  return{stock:stock,sold:sold};
+  outs.forEach(function(r){(r.nums||[]).forEach(function(n){sold[key(r.denom,n)]=r.date;rec[key(r.denom,n)]=r})});
+  return{stock:stock,sold:sold,rec:rec};
 }
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function fmtNums(a){
@@ -113,7 +113,7 @@ function fmtNums(a){
 }
 var showAll=false;
 function dstr(off){var d=new Date();d.setDate(d.getDate()-off);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
-function excluded(r){var n=String(r.note||"").toLowerCase();return n.indexOf("change")>=0||n.indexOf("找")>=0||n.indexOf("作廢")>=0}
+function excluded(r){var n=String(r.note||"").toLowerCase();return n.indexOf("change")>=0||n.indexOf("找")>=0||n.indexOf("作廢")>=0||n.indexOf("送")>=0||n.indexOf("贈")>=0}
 function outHtml(){
   var cut=dstr(2),all=outs.slice().sort(function(x,y){return y.date.localeCompare(x.date)||y.ts-x.ts}),
       list=showAll?all:all.filter(function(r){return r.date>=cut}),hidden=all.length-list.length,rows="",cur=null,tot=0,qty=0;
@@ -151,10 +151,10 @@ function qrender(b){
   b=b||build();var d=$("qDen").value,st=$("qSt").value,no=$("qNo").value.trim(),rows=[];
   Object.keys(b.stock).forEach(function(k){var r=b.stock[k],sd=b.sold[k];
     if(d&&r.denom!==d)return;if(st==="stock"&&sd)return;if(st==="sold"&&!sd)return;if(no&&!hit(r,sd,no))return;
-    rows.push([+r.denom,r.no,[esc(r.denom)+"V",esc(r.no),esc(r.date),sd?esc(sd):'<span class="mu">—</span>',sd?"已賣出":'<span class="ok">庫存中</span>']])});
+    rows.push([+r.denom,r.no,[esc(r.denom)+"V",esc(r.no),esc(r.date),sd?esc(sd):'<span class="mu">—</span>',sd?"已賣出":'<span class="ok">庫存中</span>',sd?esc(b.rec[k].seller):"",sd?esc(b.rec[k].note):""]])});
   rows.sort(function(a,c){return a[0]-c[0]||a[1].localeCompare(c[1])});
   var more=rows.length>500;
-  $("qList").innerHTML=tbl(["禮券","編號","進貨日期","賣出日期","狀態"],rows.slice(0,500).map(function(r){return r[2]}))+'<div class="mu">共 '+rows.length+' 張'+(more?'（僅顯示前 500，請縮小篩選）':'')+'</div>';
+  $("qList").innerHTML=tbl(["禮券","編號","進貨日期","賣出日期","狀態","Seller","備註"],rows.slice(0,500).map(function(r){return r[2]}))+'<div class="mu">共 '+rows.length+' 張'+(more?'（僅顯示前 500，請縮小篩選）':'')+'</div>';
 }
 function tbl(h,rows){
   if(!rows.length)return'<div class="mu" style="padding:8px">尚無資料</div>';
@@ -220,6 +220,17 @@ $("bkFile").onchange=function(){
   r.onload=function(){try{var d=JSON.parse(r.result);if(!Array.isArray(d.ins)||!Array.isArray(d.outs))throw 0;
     ins=d.ins;outs=d.outs;save();render();msg("bkMsg","已匯入備份（原有資料已被取代）")}catch(e){msg("bkMsg","備份檔格式不正確",1)}};
   r.readAsText(f);this.value=""};
+var curDay=today;
+function dayCheck(){
+  var now=dstr(0);
+  if(now===curDay)return;
+  if($("iDate").value===curDay)$("iDate").value=now;
+  if($("oDate").value===curDay)$("oDate").value=now;
+  curDay=now;render();
+}
+setInterval(dayCheck,180000);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)dayCheck()});
+window.addEventListener("focus",dayCheck);
 load();render();
 </script>
 </body>
