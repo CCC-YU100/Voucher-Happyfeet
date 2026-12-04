@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>禮券進出貨登記</title>
 <style>
-:root{--bg:#f7f6f2;--card:#fff;--tx:#1d1d1b;--mu:#6b6b66;--bd:#dcdad2;--ac:#0f6e56;--ac2:#e1f5ee;--rd:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1a18;--card:#262624;--tx:#eeede8;--mu:#9a9990;--bd:#3d3d3a;--ac:#5dcaa5;--ac2:#04342c;--rd:#f09595}}
-:root[data-theme="dark"]{--bg:#1a1a18;--card:#262624;--tx:#eeede8;--mu:#9a9990;--bd:#3d3d3a;--ac:#5dcaa5;--ac2:#04342c;--rd:#f09595}
+:root{--bg:#f7f6f2;--card:#fff;--tx:#1d1d1b;--mu:#6b6b66;--bd:#dcdad2;--ac:#0f6e56;--ac2:#e1f5ee;--rd:#b3261e;--wb:#faeeda;--wt:#633806;--wd:#ef9f27;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1a18;--card:#262624;--tx:#eeede8;--mu:#9a9990;--bd:#3d3d3a;--ac:#5dcaa5;--ac2:#04342c;--rd:#f09595;--wb:#412402;--wt:#fac775;--wd:#ba7517}}
+:root[data-theme="dark"]{--bg:#1a1a18;--card:#262624;--tx:#eeede8;--mu:#9a9990;--bd:#3d3d3a;--ac:#5dcaa5;--ac2:#04342c;--rd:#f09595;--wb:#412402;--wt:#fac775;--wd:#ba7517}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 -apple-system,"PingFang TC","Microsoft JhengHei",sans-serif}
 main{max-width:900px;margin:0 auto;padding:16px}
@@ -18,17 +18,22 @@ nav button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:14px}
 .row{display:flex;flex-wrap:wrap;gap:10px}
 label{display:flex;flex-direction:column;font-size:13px;color:var(--mu);gap:3px;flex:1;min-width:120px}
-input,select{padding:8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit}
+input,select{padding:8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit;font-size:16px}
 .go{margin-top:12px;padding:10px 18px;border:0;border-radius:8px;background:var(--ac);color:#fff;font:inherit;cursor:pointer}
 .msg{margin-top:8px;font-size:13px}.err{color:var(--rd)}.ok{color:var(--ac)}
 .tw{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{padding:7px 8px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}
 th{color:var(--mu);font-weight:500;white-space:nowrap}
-.del{border:0;background:none;color:var(--rd);cursor:pointer;font:inherit}
+.del{border:1px solid var(--rd);background:transparent;color:var(--rd);border-radius:6px;padding:8px 12px;min-height:40px;cursor:pointer;font:inherit}
 .tag{display:inline-block;background:var(--ac2);color:var(--ac);border-radius:4px;padding:0 6px;margin:1px;font-size:13px}
 .sold{background:transparent;color:var(--mu);text-decoration:line-through}
 .mu{color:var(--mu);font-size:13px}
+.banner{background:var(--wb);color:var(--wt);border:1px solid var(--wd);border-radius:8px;padding:10px 12px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.banner[hidden]{display:none}
+.banner span{flex:1;min-width:180px}
+.banner button{padding:6px 12px;border:1px solid var(--wd);border-radius:6px;background:transparent;color:var(--wt);font:inherit;cursor:pointer}
+.sm{padding:8px 14px;min-height:40px;margin:6px 6px 0 0;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--tx);font:inherit;cursor:pointer}
 .tot td{background:var(--ac2);color:var(--ac)}
 </style>
 </head>
@@ -36,14 +41,15 @@ th{color:var(--mu);font-weight:500;white-space:nowrap}
 <main>
 <h1>🎟️ 禮券進出貨登記</h1>
 <div id="warn" class="msg err"></div>
+<div id="bkBanner" class="banner" hidden></div>
 <nav><button data-t="in" class="on">進貨</button><button data-t="out">出貨</button><button data-t="q">查詢</button></nav>
 
 <section id="in">
 <div class="card"><div class="row">
 <label>進貨日期<input type="date" id="iDate"></label>
 <label>面額 (V)<input id="iDen" list="dens" inputmode="numeric" placeholder="例如 5"></label>
-<label>編號起<input id="iFrom" placeholder="001"></label>
-<label>編號迄<input id="iTo" placeholder="100"></label>
+<label>編號起<input id="iFrom" placeholder="001" inputmode="numeric" autocorrect="off" autocapitalize="none" spellcheck="false"></label>
+<label>編號迄<input id="iTo" placeholder="100" inputmode="numeric" autocorrect="off" autocapitalize="none" spellcheck="false"></label>
 <label>備註(選填)<input id="iNote"></label>
 </div><button class="go" id="iGo">登記進貨</button><div id="iMsg" class="msg"></div></div>
 <div class="card"><b>進貨紀錄</b><div class="tw" id="iList"></div></div>
@@ -53,8 +59,8 @@ th{color:var(--mu);font-weight:500;white-space:nowrap}
 <div class="card"><div class="row">
 <label>賣出日期<input type="date" id="oDate"></label>
 <label>面額 (V)<input id="oDen" list="dens" inputmode="numeric" placeholder="例如 5"></label>
-<label style="flex:2">編號（可用範圍）<input id="oNums" placeholder="2550001-005 或 2550001-2550005"></label>
-<label>Seller<input id="oSeller" placeholder="賣出人"></label>
+<label style="flex:2">編號（可用範圍）<input id="oNums" placeholder="2550001-005 或 2550001-2550005" autocorrect="off" autocapitalize="none" spellcheck="false"></label>
+<label>Seller<input id="oSeller" placeholder="賣出人" autocorrect="off" autocapitalize="none" spellcheck="false"></label>
 <label>備註(選填)<input id="oNote"></label>
 </div><button class="go" id="oGo">登記賣出</button><div id="oMsg" class="msg"></div></div>
 <div class="card"><b>賣出紀錄</b><div class="tw" id="oList"></div></div>
@@ -65,10 +71,15 @@ th{color:var(--mu);font-weight:500;white-space:nowrap}
 <div class="card"><div class="row">
 <label>面額<select id="qDen"></select></label>
 <label>狀態<select id="qSt"><option value="">全部</option><option value="stock">庫存中</option><option value="sold">已賣出</option></select></label>
-<label style="flex:2">編號或日期搜尋<input id="qNo" placeholder="編號 015，或日期 2026-11-22、2026-11、11-22"></label>
+<label style="flex:2">編號或日期搜尋<input id="qNo" placeholder="編號 015，或日期 2026-11-22、2026-11、11-22" autocorrect="off" autocapitalize="none" spellcheck="false"></label>
 </div><div class="tw" id="qList" style="margin-top:10px"></div></div>
 <div class="card"><b>資料備份</b>
 <div class="mu">資料存在這台裝置的瀏覽器中。換電腦或清除瀏覽資料前，請先匯出備份。</div>
+<div id="bkStat" class="msg"></div>
+<div id="bkPersist" class="mu"></div>
+<div id="bkUndoRow" class="mu" hidden></div>
+<div class="row" style="margin-top:8px"><label>本機標記（檔名開頭）<select id="bkTag"><option value="">請選擇</option><option value="NL">NL</option><option value="SP">SP</option></select></label>
+<label>備份提醒天數<input type="number" id="bkDays" min="1" max="365" inputmode="numeric"></label></div>
 <button class="go" id="bkOut">匯出備份</button>
 <button class="go" id="bkIn" style="background:var(--card);color:var(--tx);border:1px solid var(--bd)">匯入備份</button>
 <input type="file" id="bkFile" accept=".json,application/json" hidden>
@@ -126,7 +137,7 @@ function outHtml(){
   });
   flush();
   var h=list.length?'<table><tr><th>賣出日期</th><th>禮券</th><th>編號</th><th>張數</th><th>金額</th><th>Seller</th><th>備註</th><th></th></tr>'+rows+'</table>':'<div class="mu" style="padding:8px">'+(showAll?"尚無資料":"近三天沒有賣出紀錄")+'</div>';
-  return h+'<div class="mu" style="margin-top:8px">'+(showAll?"目前顯示全部紀錄":"只顯示近三天"+(hidden?"（另有 "+hidden+" 筆較早紀錄）":""))+' <button class="del" id="oAll" style="color:var(--ac)">'+(showAll?"只顯示近三天":"顯示全部")+'</button></div>';
+  return h+'<div class="mu" style="margin-top:8px">'+(showAll?"目前顯示全部紀錄":"只顯示近三天"+(hidden?"（另有 "+hidden+" 筆較早紀錄）":""))+' <button class="del" id="oAll" style="color:var(--ac);border-color:var(--ac)">'+(showAll?"只顯示近三天":"顯示全部")+'</button></div>';
 }
 function render(){
   var b=build();
@@ -139,6 +150,7 @@ function render(){
   $("sum").innerHTML=tbl(["禮券","進貨總數","已賣出","庫存"],dl.map(function(d){var x=dens[d];return[d+"V",x.t,x.s,"<b>"+(x.t-x.s)+"</b>"]}));
   var sel=$("qDen"),cur=sel.value;sel.innerHTML='<option value="">全部</option>'+dl.map(function(d){return'<option value="'+d+'">'+d+'V</option>'}).join("");sel.value=cur;
   qrender(b);
+  bkStatus();
 }
 function hit(r,sd,q){
   if(/^\d{1,4}[-\/.]\d{1,2}([-\/.]\d{1,2})?$/.test(q)){
@@ -200,6 +212,13 @@ $("oGo").onclick=function(){
 var armed=null,armT=null;
 document.addEventListener("click",function(e){
   if(e.target.id==="oAll"){showAll=!showAll;render();return}
+  if(e.target.id==="bkNow"){doExport();return}
+  if(e.target.id==="bkYes"){doImport();return}
+  if(e.target.id==="bkNo"){pending=null;msg("bkMsg","已取消匯入，目前資料沒有改變");return}
+  if(e.target.id==="bkUndo"){
+    if(!undoArmed){undoArmed=true;e.target.textContent="再按一次確定復原（匯入後新增的紀錄會消失）";clearTimeout(undoT);undoT=setTimeout(function(){undoArmed=false;undoRow()},5000);return}
+    undoArmed=false;clearTimeout(undoT);doUndo();return}
+  if(e.target.id==="bkClose"){dismissed=true;bkStatus();return}
   var ds=e.target.dataset||{},di=ds.di,dO=ds.do,id=di||dO;
   if(!id)return;
   if(armed!==id){armed=id;e.target.textContent="再按一次確定刪除";clearTimeout(armT);armT=setTimeout(function(){armed=null;render()},4000);return}
@@ -210,28 +229,94 @@ document.addEventListener("click",function(e){
     ins=ins.filter(function(x){return x.id!==di});save();render();msg("iMsg","已刪除進貨紀錄")}
   else{outs=outs.filter(function(x){return x.id!==dO});save();render();msg("oMsg","已刪除賣出紀錄，編號已回到庫存")}
 });
-$("bkOut").onclick=function(){
-  var blob=new Blob([JSON.stringify({ins:ins,outs:outs},null,1)],{type:"application/json"}),a=document.createElement("a");
-  a.href=URL.createObjectURL(blob);a.download="voucher-backup-"+today+".json";document.body.appendChild(a);a.click();a.remove();
-  msg("bkMsg","已匯出備份檔")};
+$("bkOut").onclick=doExport;
 $("bkIn").onclick=function(){$("bkFile").click()};
 $("bkFile").onchange=function(){
   var f=this.files[0];if(!f)return;var r=new FileReader();
-  r.onload=function(){try{var d=JSON.parse(r.result);if(!Array.isArray(d.ins)||!Array.isArray(d.outs))throw 0;
-    ins=d.ins;outs=d.outs;save();render();msg("bkMsg","已匯入備份（原有資料已被取代）")}catch(e){msg("bkMsg","備份檔格式不正確",1)}};
+  r.onload=function(){
+    try{
+      var d=JSON.parse(r.result);
+      if(!Array.isArray(d.ins)||!Array.isArray(d.outs))throw 0;
+      var bad=d.ins.filter(function(x){return !okIn(x)}).length+d.outs.filter(function(x){return !okOut(x)}).length;
+      if(bad)return msg("bkMsg","備份檔有 "+bad+" 筆紀錄格式不正確，已取消匯入，目前資料沒有改變",1);
+      pending={ins:d.ins.map(cleanIn),outs:d.outs.map(cleanOut)};
+      $("bkMsg").className="msg";
+      $("bkMsg").innerHTML="<div>備份檔含 "+cnt(pending)+"，將<b>取代</b>目前的 "+cnt({ins:ins,outs:outs})+"。</div><button class=\"sm\" id=\"bkYes\">確認匯入</button><button class=\"sm\" id=\"bkNo\">取消</button>";
+    }catch(e){msg("bkMsg","備份檔格式不正確",1)}
+  };
   r.readAsText(f);this.value=""};
+function lsGet(k,d){try{var v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+var dismissed=false;
+function getRemind(){var n=parseInt(lsGet("voucher_remind_days","30"),10);return n>0?n:30}
+function bkInfo(){var last=lsGet("voucher_last_backup","");if(!last)return{last:"",days:null};return{last:last,days:Math.round((Date.parse(dstr(0))-Date.parse(last))/86400000)}}
+function bkStatus(){
+  var i=bkInfo(),has=ins.length>0||outs.length>0,b=$("bkBanner");
+  $("bkStat").textContent=i.last?"上次備份："+i.last+"（"+i.days+" 天前）":"尚未備份過";
+  if(has&&(i.days===null||i.days>=getRemind())&&!dismissed){
+    b.innerHTML="<span>⚠️ "+(i.days===null?"這台裝置尚未備份":"已 "+i.days+" 天未備份")+"，請匯出備份。</span><button id=\"bkNow\">立即匯出</button><button id=\"bkClose\">關閉</button>";
+    b.hidden=false;
+  }else b.hidden=true;
+}
+function doExport(){
+  var tag=$("bkTag").value;
+  if(!tag){document.querySelector('nav button[data-t="q"]').click();msg("bkMsg","請先在「本機標記」選擇 NL 或 SP，再按匯出",1);return}
+  var d=dstr(0),name=tag+"-"+d+".json",
+      blob=new Blob([JSON.stringify({ins:ins,outs:outs},null,1)],{type:"application/json"}),a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+  lsSet("voucher_last_backup",d);msg("bkMsg","已匯出 "+name);bkStatus();persistInit();
+}
+$("bkTag").value=lsGet("voucher_device_tag","");$("bkDays").value=getRemind();
+$("bkTag").onchange=function(){lsSet("voucher_device_tag",this.value)};
+$("bkDays").onchange=function(){var n=parseInt(this.value,10);if(!(n>0))n=30;this.value=n;lsSet("voucher_remind_days",String(n));bkStatus()};
+var pending=null,undoArmed=false,undoT=null;
+function okIn(r){return !!r&&typeof r.date==="string"&&/^\d+$/.test(String(r.denom))&&/^\d+$/.test(String(r.from))&&/^\d+$/.test(String(r.to))&&+r.to>=+r.from&&r.id!=null}
+function okOut(r){return !!r&&typeof r.date==="string"&&/^\d+$/.test(String(r.denom))&&Array.isArray(r.nums)&&r.nums.length>0&&r.nums.every(function(n){return /^\d+$/.test(String(n))})&&r.id!=null}
+function cleanIn(r){return{id:String(r.id),date:r.date,denom:String(r.denom),from:String(r.from),to:String(r.to),note:String(r.note||""),ts:+r.ts||0}}
+function cleanOut(r){return{id:String(r.id),date:r.date,denom:String(r.denom),nums:r.nums.map(String),seller:String(r.seller||""),note:String(r.note||""),ts:+r.ts||0}}
+function cnt(d){return d.ins.length+" 筆進貨、"+d.outs.length+" 筆出貨"}
+function doImport(){
+  if(!pending)return;
+  lsSet("voucher_pre_import",JSON.stringify({at:Date.now(),ins:ins,outs:outs}));
+  ins=pending.ins;outs=pending.outs;pending=null;save();render();undoRow();
+  msg("bkMsg","已匯入。匯入前的資料已另外保留，可用下方「復原」還原");
+}
+function undoRow(){
+  var el=$("bkUndoRow"),raw=lsGet("voucher_pre_import",""),d=null;
+  try{d=raw?JSON.parse(raw):null}catch(e){}
+  if(!d||!Array.isArray(d.ins)||!Array.isArray(d.outs)){el.hidden=true;return}
+  el.innerHTML="已保留匯入前的資料（"+new Date(d.at).toLocaleString("zh-TW")+"，含 "+cnt(d)+"）。<button class=\"sm\" id=\"bkUndo\">復原到匯入前</button>";
+  el.hidden=false;
+}
+function doUndo(){
+  try{
+    var d=JSON.parse(lsGet("voucher_pre_import",""));
+    ins=d.ins.map(cleanIn);outs=d.outs.map(cleanOut);
+    try{localStorage.removeItem("voucher_pre_import")}catch(e){}
+    save();render();undoRow();msg("bkMsg","已復原到匯入前的資料");
+  }catch(e){msg("bkMsg","沒有可復原的資料",1)}
+}
+function persistInit(){
+  var el=$("bkPersist");
+  function show(p){el.textContent=p===null?"瀏覽器資料保護：此瀏覽器不支援，請務必定期匯出備份":p?"瀏覽器資料保護：已啟用（資料較不易被瀏覽器自動清除）":"瀏覽器資料保護：未啟用（瀏覽器未同意保留，請務必定期匯出備份）"}
+  try{
+    var st=navigator.storage;
+    if(!st||!st.persist){show(null);return}
+    st.persisted().then(function(p){return p?true:st.persist()}).then(show).catch(function(){show(null)});
+  }catch(e){show(null)}
+}
 var curDay=today;
 function dayCheck(){
   var now=dstr(0);
   if(now===curDay)return;
   if($("iDate").value===curDay)$("iDate").value=now;
   if($("oDate").value===curDay)$("oDate").value=now;
-  curDay=now;render();
+  curDay=now;dismissed=false;render();
 }
 setInterval(dayCheck,180000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)dayCheck()});
 window.addEventListener("focus",dayCheck);
-load();render();
+load();render();undoRow();persistInit();
 </script>
 </body>
 </html>
