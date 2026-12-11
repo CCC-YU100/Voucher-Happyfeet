@@ -17,7 +17,7 @@ nav button{flex:1;padding:10px;border:1px solid var(--bd);background:var(--card)
 nav button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:14px}
 .row{display:flex;flex-wrap:wrap;gap:10px}
-label{display:flex;flex-direction:column;font-size:13px;color:var(--mu);gap:3px;flex:1;min-width:120px}
+label,.ddl{display:flex;flex-direction:column;font-size:13px;color:var(--mu);gap:3px;flex:1;min-width:120px}
 input,select{padding:8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit;font-size:16px}
 .go{margin-top:12px;padding:10px 18px;border:0;border-radius:8px;background:var(--ac);color:#fff;font:inherit;cursor:pointer}
 .msg{margin-top:8px;font-size:13px}.err{color:var(--rd)}.ok{color:var(--ac)}
@@ -34,6 +34,17 @@ th{color:var(--mu);font-weight:500;white-space:nowrap}
 .banner span{flex:1;min-width:180px}
 .banner button{padding:6px 12px;border:1px solid var(--wd);border-radius:6px;background:transparent;color:var(--wt);font:inherit;cursor:pointer}
 .sm{padding:8px 14px;min-height:40px;margin:6px 6px 0 0;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--tx);font:inherit;cursor:pointer}
+.ddw{position:relative;display:flex}
+.ddw input{flex:1;min-width:0;border-radius:6px 0 0 6px}
+.ddb{border:1px solid var(--bd);border-left:0;border-radius:0 6px 6px 0;background:var(--card);color:var(--tx);padding:0 14px;min-height:40px;font-size:14px;cursor:pointer}
+.ddm{position:absolute;top:100%;left:0;right:0;z-index:20;background:var(--card);border:1px solid var(--bd);border-radius:6px;margin-top:2px;max-height:240px;overflow:auto}
+.ddi{display:block;width:100%;text-align:left;padding:10px 12px;border:0;background:transparent;color:var(--tx);font:inherit;min-height:44px;cursor:pointer}
+.ddi+.ddi{border-top:1px solid var(--bd)}
+.act{display:flex;gap:6px;flex-wrap:wrap}
+.act .sm,.act .del{margin:0}
+.ci{width:100%;min-width:90px;padding:6px}
+.rng{display:flex;align-items:center;gap:4px;min-width:190px}
+.rng .ci{min-width:80px}
 .tot td{background:var(--ac2);color:var(--ac)}
 </style>
 </head>
@@ -58,7 +69,7 @@ th{color:var(--mu);font-weight:500;white-space:nowrap}
 <section id="out" hidden>
 <div class="card"><div class="row">
 <label>賣出日期<input type="date" id="oDate"></label>
-<label>面額 (V)<input id="oDen" list="dens" inputmode="numeric" placeholder="例如 5"></label>
+<div class="ddl"><span>面額 (V)</span><div class="ddw"><input id="oDen" inputmode="numeric" placeholder="例如 5" autocomplete="off"><button type="button" class="ddb" id="oDenBtn" aria-label="選擇已進貨的面額">▼</button><div class="ddm" id="oDenMenu" hidden></div></div></div>
 <label style="flex:2">編號（可用範圍）<input id="oNums" placeholder="2550001-005 或 2550001-2550005" autocorrect="off" autocapitalize="none" spellcheck="false"></label>
 <label>Seller<input id="oSeller" placeholder="賣出人" autocorrect="off" autocapitalize="none" spellcheck="false"></label>
 <label>備註(選填)<input id="oNote"></label>
@@ -110,10 +121,10 @@ function parseNums(txt){
   return out;
 }
 function key(d,n){return d+"|"+n}
-function build(){
+function build(exIn,exOut){
   var stock={},sold={},rec={};
-  ins.forEach(function(r){var a=+r.from,b=+r.to,w=Math.max(3,String(r.from).length);for(var n=a;n<=b;n++)stock[key(r.denom,pad(n,w))]={date:r.date,denom:r.denom,no:pad(n,w)}});
-  outs.forEach(function(r){(r.nums||[]).forEach(function(n){sold[key(r.denom,n)]=r.date;rec[key(r.denom,n)]=r})});
+  ins.forEach(function(r){if(r.id===exIn)return;var a=+r.from,b=+r.to,w=Math.max(3,String(r.from).length);for(var n=a;n<=b;n++)stock[key(r.denom,pad(n,w))]={date:r.date,denom:r.denom,no:pad(n,w)}});
+  outs.forEach(function(r){if(r.id===exOut)return;(r.nums||[]).forEach(function(n){sold[key(r.denom,n)]=r.date;rec[key(r.denom,n)]=r})});
   return{stock:stock,sold:sold,rec:rec};
 }
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -133,7 +144,11 @@ function outHtml(){
     if(r.date!==cur){flush();cur=r.date;tot=0;qty=0}
     var n=r.nums.length,amt=(+r.denom)*n,ex=excluded(r);
     if(!ex){tot+=amt;qty+=n}
-    rows+='<tr><td>'+esc(r.date)+'</td><td>'+esc(r.denom)+'V</td><td>'+esc(fmtNums(r.nums))+'</td><td>'+n+'</td><td>'+(ex?'<span class="mu">'+amt+'（不計入）</span>':amt)+'</td><td>'+esc(r.seller)+'</td><td>'+esc(r.note)+'</td><td><button class="del" data-do="'+r.id+'">刪除</button></td></tr>';
+    if(editing&&editing.type==="out"&&editing.id===r.id){
+      rows+='<tr><td>'+inp("date","date")+'</td><td>'+inp("den","",NUM)+'</td><td>'+inp("nums","",NOFIX+' style="min-width:200px"')+'</td><td>—</td><td>—</td><td>'+inp("seller","",NOFIX)+'</td><td>'+inp("note")+'</td><td>'+actCell("out",r.id)+'</td></tr>';
+      return;
+    }
+    rows+='<tr><td>'+esc(r.date)+'</td><td>'+esc(r.denom)+'V</td><td>'+esc(fmtNums(r.nums))+'</td><td>'+n+'</td><td>'+(ex?'<span class="mu">'+amt+'（不計入）</span>':amt)+'</td><td>'+esc(r.seller)+'</td><td>'+esc(r.note)+'</td><td>'+actCell("out",r.id)+'</td></tr>';
   });
   flush();
   var h=list.length?'<table><tr><th>賣出日期</th><th>禮券</th><th>編號</th><th>張數</th><th>金額</th><th>Seller</th><th>備註</th><th></th></tr>'+rows+'</table>':'<div class="mu" style="padding:8px">'+(showAll?"尚無資料":"近三天沒有賣出紀錄")+'</div>';
@@ -142,7 +157,8 @@ function outHtml(){
 function render(){
   var b=build();
   $("iList").innerHTML=tbl(["進貨日期","禮券","編號","張數","備註",""],ins.slice().sort(function(x,y){return y.date.localeCompare(x.date)||y.ts-x.ts}).map(function(r){
-    return[esc(r.date),esc(r.denom)+"V",esc(r.from)+"–"+esc(r.to),+r.to-+r.from+1,esc(r.note),'<button class="del" data-di="'+r.id+'">刪除</button>']}));
+    if(editing&&editing.type==="in"&&editing.id===r.id)return[inp("date","date"),inp("den","",NUM),'<div class="rng">'+inp("from","",NUM)+'–'+inp("to","",NUM)+'</div>',"—",inp("note"),actCell("in",r.id)];
+    return[esc(r.date),esc(r.denom)+"V",esc(r.from)+"–"+esc(r.to),+r.to-+r.from+1,esc(r.note),actCell("in",r.id)]}));
   $("oList").innerHTML=outHtml();
   var dens={};Object.keys(b.stock).forEach(function(k){var r=b.stock[k];dens[r.denom]=dens[r.denom]||{t:0,s:0};dens[r.denom].t++;if(b.sold[k])dens[r.denom].s++});
   outs.forEach(function(r){r.nums.forEach(function(n){if(!b.stock[key(r.denom,n)]){dens[r.denom]=dens[r.denom]||{t:0,s:0}}})});
@@ -211,6 +227,10 @@ $("oGo").onclick=function(){
 };
 var armed=null,armT=null;
 document.addEventListener("click",function(e){
+  if(!(e.target.closest&&e.target.closest(".ddw")))$("oDenMenu").hidden=true;
+  var di2=e.target.closest&&e.target.closest(".ddi");
+  if(di2){$("oDen").value=di2.dataset.den;$("oDenMenu").hidden=true;return}
+  if(e.target.id==="oDenBtn"){toggleDen();return}
   if(e.target.id==="oAll"){showAll=!showAll;render();return}
   if(e.target.id==="bkNow"){doExport();return}
   if(e.target.id==="bkYes"){doImport();return}
@@ -219,10 +239,16 @@ document.addEventListener("click",function(e){
     if(!undoArmed){undoArmed=true;e.target.textContent="再按一次確定復原（匯入後新增的紀錄會消失）";clearTimeout(undoT);undoT=setTimeout(function(){undoArmed=false;undoRow()},5000);return}
     undoArmed=false;clearTimeout(undoT);doUndo();return}
   if(e.target.id==="bkClose"){dismissed=true;bkStatus();return}
+  var o=e.target.dataset||{};
+  if(o.open!==undefined){openKey=o.open||null;armed=null;render();return}
+  if(o.mod){startEdit(o.mod);return}
+  if(o.save){saveEdit();return}
+  if(o.cancel){cancelEdit();return}
   var ds=e.target.dataset||{},di=ds.di,dO=ds.do,id=di||dO;
   if(!id)return;
   if(armed!==id){armed=id;e.target.textContent="再按一次確定刪除";clearTimeout(armT);armT=setTimeout(function(){armed=null;render()},4000);return}
   armed=null;clearTimeout(armT);
+  openKey=null;if(editing&&editing.id===(di||dO)){editing=null;draft=null;editErr=""}
   if(di){var r=ins.filter(function(x){return x.id===di})[0],b=build(),used=false;
     for(var n=+r.from;n<=+r.to;n++)if(b.sold[key(r.denom,pad(n,Math.max(3,r.from.length)))])used=true;
     if(used){render();return msg("iMsg","這批已有賣出紀錄，請先刪除相關的賣出紀錄",1)}
@@ -305,6 +331,77 @@ function persistInit(){
     st.persisted().then(function(p){return p?true:st.persist()}).then(show).catch(function(){show(null)});
   }catch(e){show(null)}
 }
+function denOptions(){
+  var b=build(),c={};
+  Object.keys(b.stock).forEach(function(k){var d=b.stock[k].denom;c[d]=c[d]||{t:0,s:0};c[d].t++;if(b.sold[k])c[d].s++});
+  return Object.keys(c).sort(function(x,y){return x-y}).map(function(d){return{den:d,left:c[d].t-c[d].s}});
+}
+function toggleDen(){
+  var m=$("oDenMenu");if(!m.hidden){m.hidden=true;return}
+  var o=denOptions();
+  m.innerHTML=o.length?o.map(function(x){return'<button type="button" class="ddi" data-den="'+esc(x.den)+'">'+esc(x.den)+'V　<span class="mu">庫存 '+x.left+' 張</span></button>'}).join(""):'<div class="mu" style="padding:10px">尚無進貨紀錄</div>';
+  m.hidden=false;
+}
+var editing=null,draft=null,editErr="",openKey=null;
+var NOFIX='autocorrect="off" autocapitalize="none" spellcheck="false"',NUM='inputmode="numeric" '+NOFIX;
+function inp(f,type,extra){return'<input class="ci" '+(type?'type="'+type+'" ':'')+'data-f="'+f+'" value="'+esc(draft&&draft[f])+'" '+(extra||"")+'>'}
+function actCell(t,id){
+  if(editing&&editing.type===t&&editing.id===id)
+    return'<div class="act"><button class="sm" data-save="1">儲存</button><button class="sm" data-cancel="1">取消</button></div>'+(editErr?'<div class="err" style="margin-top:6px;font-size:13px">'+esc(editErr)+'</div>':'');
+  if(openKey!==t+":"+id)return'<button class="sm" data-open="'+t+':'+id+'">編輯</button>';
+  return'<div class="act"><button class="sm" data-mod="'+t+':'+id+'">修改</button><button class="del" data-d'+(t==="in"?"i":"o")+'="'+id+'">刪除</button><button class="sm" data-open="">取消</button></div>';
+}
+function startEdit(k){
+  var p=k.split(":"),t=p[0],id=p[1],rec=(t==="in"?ins:outs).filter(function(x){return x.id===id})[0];
+  if(!rec)return;
+  editing={type:t,id:id};editErr="";openKey=null;
+  draft=t==="in"?{date:rec.date,den:rec.denom,from:rec.from,to:rec.to,note:rec.note||""}
+    :{date:rec.date,den:rec.denom,nums:fmtNums(rec.nums).replace(/–/g,"-").replace(/、/g,", "),seller:rec.seller||"",note:rec.note||""};
+  render();
+}
+function cancelEdit(){editing=null;draft=null;editErr="";openKey=null;render()}
+function saveEdit(){
+  if(!editing||!draft)return;
+  var ed=editing,d=draft;
+  function fail(t){editErr=t;render()}
+  var den=String(d.den).replace(/v/i,"").trim(),i,k,rec,snap;
+  if(ed.type==="out"){
+    var nums=parseNums(String(d.nums)),seller=String(d.seller).trim();
+    if(!d.date||!/^\d+$/.test(den)||!nums||!nums.length)return fail("請填寫日期、面額與正確的編號格式");
+    if(!seller)return fail("請填寫 Seller");
+    var b=build(null,ed.id),seen={};
+    for(i=0;i<nums.length;i++){k=key(den,nums[i]);
+      if(seen[k])return fail("編號 "+nums[i]+" 重複輸入");seen[k]=1;
+      if(!b.stock[k])return fail(den+"V 編號 "+nums[i]+" 沒有進貨紀錄");
+      if(b.sold[k])return fail(den+"V 編號 "+nums[i]+" 已在 "+b.sold[k]+" 賣出")}
+    rec=outs.filter(function(x){return x.id===ed.id})[0];if(!rec){cancelEdit();return}
+    snap=JSON.stringify(rec);
+    rec.date=d.date;rec.denom=den;rec.nums=nums;rec.seller=seller;rec.note=String(d.note).trim();
+    if(!save()){Object.assign(rec,JSON.parse(snap));return fail("儲存失敗，請稍後再試")}
+    editing=null;draft=null;editErr="";openKey=null;render();
+    msg("oMsg","已修改賣出紀錄："+den+"V "+fmtNums(nums)+"（"+nums.length+" 張）");
+  }else{
+    var f=String(d.from).trim(),t=String(d.to).trim();
+    if(!d.date||!/^\d+$/.test(den)||!/^\d+$/.test(f)||!/^\d+$/.test(t))return fail("請填寫日期、面額與編號起迄（數字）");
+    if(t.length<f.length)t=f.slice(0,f.length-t.length)+t;
+    var w=Math.max(3,f.length);f=pad(f,w);t=pad(t,w);
+    if(+t<+f)return fail("編號迄不可小於編號起");
+    var b1=build(ed.id);
+    for(var n=+f;n<=+t;n++){if(b1.stock[key(den,pad(n,w))])return fail(den+"V 編號 "+pad(n,w)+" 已進貨過，請檢查")}
+    rec=ins.filter(function(x){return x.id===ed.id})[0];if(!rec){cancelEdit();return}
+    var b0=build(),ow=Math.max(3,String(rec.from).length);
+    for(var m=+rec.from;m<=+rec.to;m++){var no=pad(m,ow),sd=b0.sold[key(rec.denom,no)];
+      if(sd&&!(den===rec.denom&&+no>=+f&&+no<=+t&&pad(+no,w)===no))return fail(rec.denom+"V 編號 "+no+" 已在 "+sd+" 賣出，修改後的範圍沒有包含它。請先修改或刪除該賣出紀錄")}
+    snap=JSON.stringify(rec);
+    rec.date=d.date;rec.denom=den;rec.from=f;rec.to=t;rec.note=String(d.note).trim();
+    if(!save()){Object.assign(rec,JSON.parse(snap));return fail("儲存失敗，請稍後再試")}
+    editing=null;draft=null;editErr="";openKey=null;render();
+    msg("iMsg","已修改："+den+"V "+f+"–"+t+"（"+(+t-+f+1)+" 張）");
+  }
+}
+function draftSet(e){var f=e.target.dataset&&e.target.dataset.f;if(f&&draft)draft[f]=e.target.value}
+document.addEventListener("input",draftSet);
+document.addEventListener("change",draftSet);
 var curDay=today;
 function dayCheck(){
   var now=dstr(0);
